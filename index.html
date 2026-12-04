@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitrine de vendas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rápido, alegre, de feira — uma bancada de trabalho, não um site
+   IDEA: a etiqueta de preço colada no produto
+   PICTURE: os próprios posts 1080x1350 com a bolinha, grandes, no topo
+   COLOUR and TYPE: branco + tinta quase preta, rosa-chiclete como campo, amarelo etiqueta como acento; Archivo Black no preço
+   LAYOUT: barra de estilo fina, depois a grade de posts com campos e legenda embaixo de cada um */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140d12);--ink:light-dark(#17121a,#f6eef3);--soft:light-dark(#fbe9f0,#2a1a24);--line:light-dark(#efd3df,#3d2836);--pink:#ff3d7f;--yel:#ffd400;--mut:light-dark(#6d5a66,#bba5b2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);font-weight:600;cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}button.hot{background:var(--pink);border-color:var(--pink);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.5;cursor:wait}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);width:100%}
+label{font-size:13px;font-weight:600;color:var(--mut);display:grid;gap:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--pink);color:#fff;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between}
+header h1{font:400 clamp(30px,5vw,48px)/1.05 "Archivo Black",sans-serif;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;max-width:60ch;opacity:.95}
+.drop{color:#fff;font-size:16px;display:flex;border:2.5px dashed #fff;border-radius:20px;padding:14px 22px;display:flex;gap:12px;align-items:center;cursor:pointer;font-weight:600;background:rgba(255,255,255,.08)}
+.drop.over{background:rgba(255,255,255,.25)}
+.drop input{display:none}
+.join{color:#fff;font-size:15px;display:flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer}.join input{width:22px;min-height:22px;height:22px;accent-color:var(--yel)}
+.tag{width:46px;height:46px;border-radius:50%;background:var(--yel);color:#17121a;display:grid;place-items:center;font:400 13px "Archivo Black";flex:none;transform:rotate(-12deg)}
+</style>
+<header class="band">
+  <div>
+    <h1>Vitrine de vendas</h1>
+    <p>Fotos em 1080×1350, bolinha de preço e legenda pronta. Arraste as fotos, ajuste e baixe.</p>
+  </div>
+  <div style="display:grid;gap:10px;justify-items:start">
+  <label class="drop" id="drop" tabindex="0"><span class="tag">R$</span><span>Adicionar fotos<br><small style="font-weight:400">clique ou arraste aqui</small></span><input id="file" type="file" accept="image/*" multiple></label>
+  <label class="join"><input type="checkbox" id="join"> Juntar as fotos num anúncio só (carrossel)</label>
+  </div>
+</header>
+
+<style>
+.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;border-bottom:1.5px solid var(--line);background:var(--soft)}
+.bar .wide{grid-column:span 2}
+@media(max-width:600px){.bar .wide{grid-column:1/-1}}
+.sw{display:flex;gap:8px}.sw input{padding:2px;width:52px;flex:none}
+</style>
+<section class="band bar" aria-label="Estilo da bolinha">
+  <label>Posição da bolinha<select id="pos"><option value="br">Embaixo à direita</option><option value="bl">Embaixo à esquerda</option><option value="tr">Em cima à direita</option><option value="tl">Em cima à esquerda</option></select></label>
+  <label>Tamanho<input id="size" type="range" min="150" max="400" value="250"></label>
+  <label>Cores (fundo / texto)<span class="sw"><input id="bgc" type="color" value="#ff3d7f"><input id="fgc" type="color" value="#ffffff"></span></label>
+  <label>Bolinha em<select id="where"><option value="first">Só na capa</option><option value="all">Todas as fotos</option></select></label>
+  <label>Enquadramento<select id="fit"><option value="cover">Preencher (corta as bordas)</option><option value="contain">Foto inteira + fundo desfocado</option></select></label>
+  <label class="wide">Sobre suas vendas (vai pras legendas)<input id="ctx" placeholder="ex.: entrego em mãos no Centro, aceito Pix"></label>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:28px}
+.card{display:grid;gap:12px;align-content:start}
+.card canvas{width:100%;aspect-ratio:1080/1350;border-radius:16px;background:var(--soft);touch-action:none;cursor:grab;box-shadow:0 10px 30px -18px rgba(0,0,0,.5)}
+.ths{display:flex;gap:8px;overflow-x:auto;padding:2px}.ths button{padding:0;width:58px;height:72px;min-height:0;flex:none;border-radius:10px;overflow:hidden;border:2px solid transparent;background:var(--soft);position:relative}
+.ths button.on{border-color:var(--pink)}.ths img{width:100%;height:100%;object-fit:cover;display:block}.ths span{position:absolute;left:3px;top:3px;background:var(--yel);color:#17121a;font-size:11px;font-weight:700;padding:0 5px;border-radius:6px}
+.ths .plus{border:2px dashed var(--line);font-size:24px;font-weight:400}
+.card.over canvas{outline:4px dashed var(--pink);outline-offset:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.hint{font-size:13px;color:var(--mut);margin:0}
+.sug{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15px;display:none}
+.sug.on{display:block}.sug b{font:400 20px "Archivo Black";white-space:nowrap}
+textarea{min-height:130px;resize:vertical;line-height:1.45}
+.ex{display:inline-block;background:var(--yel);color:#17121a;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.top h2{margin:0;font-size:22px}
+.msg{font-size:14px;color:var(--mut)}
+</style>
+<main class="band">
+  <div class="top"><h2 id="count">Seus anúncios</h2><div class="acts"><button id="reset">Começar de novo</button><button class="pri" id="all">Baixar tudo</button></div></div>
+  <div class="grid" id="grid"></div>
+  <p class="msg" id="msg"></p>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;place-items:center;padding:20px;z-index:9}
+.modal.on{display:grid}.modal div{background:var(--bg);border-radius:18px;padding:16px;max-width:420px;width:100%;display:grid;gap:10px}
+.modal img{width:100%;border-radius:12px}
+</style>
+<div class="modal" id="modal"><div><p class="hint">Toque e segure (ou clique com o botão direito) na imagem pra salvar.</p><img id="mimg" alt="Post pronto"><button id="mclose">Fechar</button></div></div>
+
+<script>
+{
+const W=1080,H=1350;
+const $=s=>document.querySelector(s);
+const grid=$('#grid'),msg=$('#msg');
+const ids=['pos','size','bgc','fgc','where','fit','ctx'];
+let items=[],uid=0,sample=null,canImg=false,downloads=null;
+try{const s=JSON.parse(localStorage.getItem('vitrine')||'{}');ids.forEach(k=>{if(s[k]!=null)$('#'+k).value=s[k]});if(s.join)$('#join').checked=true}catch(e){}
+const style=()=>Object.fromEntries(ids.map(k=>[k,$('#'+k).value]));
+const keep=()=>{try{localStorage.setItem('vitrine',JSON.stringify({...style(),join:$('#join').checked}))}catch(e){}};
+ids.forEach(k=>$('#'+k).addEventListener('input',()=>{keep();items.forEach(show)}));
+$('#join').addEventListener('change',keep);
+
+function fmtPrice(v){
+  v=(v||'').replace(/r\$\s*/i,'').trim();if(!v)return '';
+  if(/^\d+([.,]\d{1,2})?$/.test(v)){const n=parseFloat(v.replace(',','.'));return Number.isInteger(n)?String(n):n.toFixed(2).replace('.',',')}
+  return v;
+}
+
+// desenha uma foto (ph) do anúncio (it) num canvas 1080x1350
+function render(c,it,ph,idx){
+  const x=c.getContext('2d'),st=style(),img=ph.img;
+  x.clearRect(0,0,W,H);
+  const cs=Math.max(W/img.width,H/img.height);
+  if(st.fit==='contain'){
+    x.save();x.filter='blur(40px) brightness(.9)';const s=cs*1.1;x.drawImage(img,(W-img.width*s)/2,(H-img.height*s)/2,img.width*s,img.height*s);x.restore();
+    const s2=Math.min(W/img.width,H/img.height)*ph.zoom;x.drawImage(img,(W-img.width*s2)/2,(H-img.height*s2)/2,img.width*s2,img.height*s2);
+  }else{
+    const s=cs*ph.zoom,w=img.width*s,h=img.height*s;
+    ph.ox=Math.max(Math.min(ph.ox,(w-W)/2),-(w-W)/2);ph.oy=Math.max(Math.min(ph.oy,(h-H)/2),-(h-H)/2);
+    x.drawImage(img,(W-w)/2+ph.ox,(H-h)/2+ph.oy,w,h);
+  }
+  if(it.sold){
+    x.fillStyle='rgba(0,0,0,.28)';x.fillRect(0,0,W,H);
+    x.save();x.translate(W/2,H/2);x.rotate(-12*Math.PI/180);
+    x.font='145px "Archivo Black"';const tw=x.measureText('VENDIDO').width,bw=tw+110,bh=240;
+    x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=40;x.shadowOffsetY=14;
+    x.fillStyle='#fff';x.beginPath();x.roundRect(-bw/2,-bh/2,bw,bh,28);x.fill();x.shadowColor='transparent';
+    x.strokeStyle=st.bgc;x.lineWidth=14;x.beginPath();x.roundRect(-bw/2+24,-bh/2+24,bw-48,bh-48,16);x.stroke();
+    x.fillStyle=st.bgc;x.textAlign='center';x.textBaseline='middle';x.fillText('VENDIDO',0,8);
+    x.restore();return;
+  }
+  const p=fmtPrice(it.price);if(!p||(st.where==='first'&&idx>0))return;
+  const r=+st.size/2,m=56,cx=st.pos[1]==='r'?W-m-r:m+r,cy=st.pos[0]==='b'?H-m-r:m+r;
+  x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=30;x.shadowOffsetY=10;
+  x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fillStyle=st.bgc;x.fill();x.restore();
+  x.beginPath();x.arc(cx,cy,r-12,0,Math.PI*2);x.strokeStyle=st.fgc;x.globalAlpha=.35;x.lineWidth=3;x.stroke();x.globalAlpha=1;
+  x.fillStyle=st.fgc;x.textAlign='center';x.textBaseline='middle';
+  const num=/^\d/.test(p);
+  let fs=r*(num?0.72:0.42);x.font=`${fs}px "Archivo Black"`;
+  while(x.measureText(p).width>r*1.55&&fs>20){fs-=4;x.font=`${fs}px "Archivo Black"`}
+  if(num){x.font=`${r*.26}px "Archivo Black"`;x.fillText('R$',cx,cy-fs*.55);x.font=`${fs}px "Archivo Black"`;x.fillText(p,cx,cy+r*.14)}
+  else x.fillText(p,cx,cy);
+}
+const cur=it=>it.photos[it.cur];
+function show(it){render(it.cv,it,cur(it),it.cur)}
+
+function thumbs(it){
+  const t=it.el.querySelector('.ths');t.textContent='';
+  it.photos.forEach((ph,i)=>{
+    const b=document.createElement('button');b.className=i===it.cur?'on':'';b.setAttribute('aria-label',`Foto ${i+1}`);
+    const im=document.createElement('img');im.src=ph.img.src;im.alt='';b.append(im);
+    if(i===0){const s=document.createElement('span');s.textContent='capa';b.append(s)}
+    b.addEventListener('click',()=>{it.cur=i;sync(it)});t.append(b);
+  });
+  if(!it.demo){const plus=document.createElement('button');plus.className='plus';plus.textContent='+';plus.setAttribute('aria-label','Adicionar fotos a este anúncio');plus.addEventListener('click',()=>it.el.querySelector('.more').click());t.append(plus)}
+  const n=it.photos.length;
+  it.el.querySelector('.cap1').hidden=it.cur===0;it.el.querySelector('.rmf').hidden=n<2;
+  it.el.querySelector('.nphotos').textContent=n>1?`${n} fotos · foto ${it.cur+1}`:'1 foto';
+}
+function sync(it){it.el.querySelector('.zm').value=cur(it).zoom;thumbs(it);show(it)}
+
+function card(it){
+  const el=document.createElement('article');el.className='card';
+  el.innerHTML=`${it.demo?'<span class="ex">Exemplo — some quando você adicionar fotos</span>':''}
+  <canvas width="${W}" height="${H}" aria-label="Prévia do post"></canvas>
+  <div class="ths"></div>
+  <input type="file" accept="image/*" multiple class="more" hidden>
+  <p class="hint"><span class="nphotos"></span> · arraste a foto pra ajustar o corte. Zoom:</p>
+  <input type="range" min="1" max="2.5" step="0.01" value="1" class="zm" aria-label="Zoom">
+  <div class="acts"><button class="hot magic">✨ Varinha mágica</button><button class="cap1">Virar capa</button><button class="rmf">Tirar esta foto</button></div>
+  <div class="row"><label>Preço<input class="pr" inputmode="decimal" placeholder="45"></label><label>O que é (opcional)<input class="ds" placeholder="ex.: bolsa Arezzo, couro, pouco uso"></label></div>
+  <div class="acts"><button class="hot ai">Sugerir preço e legenda</button><button class="pri dl">Baixar</button><button class="sold">Marcar vendido</button><button class="rm">Remover anúncio</button></div>
+  <div class="sug" aria-live="polite"></div>
+  <label>Legenda do Instagram<textarea class="cap" placeholder="Escreva aqui ou peça uma sugestão"></textarea></label>
+  <div class="acts"><button class="cp" data-t=".cap">Copiar legenda</button></div>
+  <label>Mensagem pro WhatsApp<textarea class="wpp" style="min-height:90px" placeholder="Versão curtinha pra mandar com a foto"></textarea></label>
+  <div class="acts"><button class="cp" data-t=".wpp">Copiar pro WhatsApp</button></div>`;
+  it.cv=el.querySelector('canvas');it.el=el;
+  const q=s=>el.querySelector(s);
+  q('.pr').value=it.price;q('.ds').value=it.desc||'';
+  q('.pr').addEventListener('input',e=>{it.price=e.target.value;show(it)});
+  q('.ds').addEventListener('input',e=>it.desc=e.target.value);
+  q('.cap').addEventListener('input',e=>it.caption=e.target.value);
+  q('.wpp').addEventListener('input',e=>it.wpp=e.target.value);
+  q('.zm').addEventListener('input',e=>{cur(it).zoom=+e.target.value;show(it)});
+  q('.rm').addEventListener('click',()=>{items=items.filter(i=>i!==it);el.remove();count()});
+  q('.cap1').addEventListener('click',()=>{const [p]=it.photos.splice(it.cur,1);it.photos.unshift(p);it.cur=0;sync(it)});
+  q('.rmf').addEventListener('click',()=>{it.photos.splice(it.cur,1);it.cur=Math.max(0,it.cur-1);sync(it);count()});
+  q('.more').addEventListener('change',e=>{files(e.target.files,it);e.target.value=''});
+  q('.dl').addEventListener('click',()=>save(it));
+  q('.magic').addEventListener('click',()=>magic(it,!it.magic));
+  q('.sold').addEventListener('click',e=>{it.sold=!it.sold;e.target.textContent=it.sold?'Desmarcar vendido':'Marcar vendido';e.target.classList.toggle('hot',it.sold);show(it)});
+  el.querySelectorAll('.cp').forEach(b=>{const lbl=b.textContent,t=q(b.dataset.t);b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(t.value);b.textContent='Copiado!'}catch(_){t.select();b.textContent='Selecionado — copie'}setTimeout(()=>b.textContent=lbl,1800)})});
+  q('.ai').addEventListener('click',()=>suggest(it));
+  let drag=null;
+  it.cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};it.cv.setPointerCapture(e.pointerId)});
+  it.cv.addEventListener('pointermove',e=>{if(!drag)return;const k=W/it.cv.clientWidth,ph=cur(it);ph.ox+=(e.clientX-drag.x)*k;ph.oy+=(e.clientY-drag.y)*k;drag={x:e.clientX,y:e.clientY};show(it)});
+  it.cv.addEventListener('pointerup',()=>drag=null);it.cv.addEventListener('pointercancel',()=>drag=null);
+  if(!it.demo){el.addEventListener('dragover',()=>el.classList.add('over'));el.addEventListener('dragleave',()=>el.classList.remove('over'));el.addEventListener('drop',()=>el.classList.remove('over'))}
+  grid.append(el);sync(it);
+  if(!sample)q('.ai').hidden=true;
+}
+
+const photo=img=>({img,orig:img,zoom:1,ox:0,oy:0});
+// varinha: níveis automáticos + balanço de branco + clareia sombras + saturação + nitidez
+function enhance(img){
+  const sc=Math.min(1,2160/Math.max(img.width,img.height)),w=Math.round(img.width*sc),h=Math.round(img.height*sc);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);
+  const id=x.getImageData(0,0,w,h),d=id.data,N=d.length;
+  const hs=[new Uint32Array(256),new Uint32Array(256),new Uint32Array(256),new Uint32Array(256)];let cnt=0;
+  for(let i=0;i<N;i+=16){const r=d[i],g=d[i+1],b=d[i+2];hs[0][r]++;hs[1][g]++;hs[2][b]++;hs[3][(r*77+g*150+b*29)>>8]++;cnt++}
+  const pct=(hh,q)=>{let a=0;for(let i=0;i<256;i++){a+=hh[i];if(a>=cnt*q)return i}return 255};
+  const l0=pct(hs[3],.01),l1=pct(hs[3],.99),rng=Math.max(l1-l0,185),lo=Math.max(0,l0-(rng-(l1-l0))/2);
+  const mc=[0,1,2].map(ch=>{let a=0;for(let i=0;i<256;i++)a+=i*hs[ch][i];return a/cnt}),gy=(mc[0]+mc[1]+mc[2])/3;
+  const mul=mc.map(m=>Math.min(1.06,Math.max(.94,gy/Math.max(m,1))));
+  let sum=0;for(let i=0;i<256;i++)sum+=hs[3][i]*Math.min(1,Math.max(0,(i-lo)/rng));
+  const mean=sum/cnt,gam=mean<.45?Math.max(.8,Math.log(.5)/Math.log(Math.max(mean,.05))):1;
+  const T=mul.map(m=>{const t=new Uint8ClampedArray(256);for(let i=0;i<256;i++){let v=Math.min(1,Math.max(0,(i*m-lo)/rng));v=Math.pow(v,gam);v=.5+(v-.5)*1.05;t[i]=v*255}return t});
+  for(let i=0;i<N;i+=4){let r=T[0][d[i]],g=T[1][d[i+1]],b=T[2][d[i+2]];const y=.299*r+.587*g+.114*b;d[i]=y+(r-y)*1.1;d[i+1]=y+(g-y)*1.1;d[i+2]=y+(b-y)*1.1}
+  const src=new Uint8ClampedArray(d),a=.25,row=w*4;
+  for(let yy=1;yy<h-1;yy++)for(let xx=1;xx<w-1;xx++){const i=yy*row+xx*4;for(let k=0;k<3;k++){const j=i+k;d[j]=src[j]*(1+4*a)-a*(src[j-4]+src[j+4]+src[j-row]+src[j+row])}}
+  x.putImageData(id,0,0);
+  return new Promise(res=>{const o=new Image();o.onload=()=>res(o);o.src=c.toDataURL('image/jpeg',.95)});
+}
+async function magic(it,on){
+  const b=it.el.querySelector('.magic');b.disabled=true;b.textContent='Ajeitando…';
+  await new Promise(r=>setTimeout(r,30));
+  for(const ph of it.photos){if(on){if(ph.img===ph.orig)ph.img=await enhance(ph.orig)}else ph.img=ph.orig}
+  it.magic=on;b.disabled=false;b.textContent=on?'Desfazer varinha':'✨ Varinha mágica';b.classList.toggle('hot',!on);sync(it);
+}
+function newItem(imgs,name,demo){
+  if(!demo){const d=items.find(i=>i.demo);if(d){d.el.remove();items=items.filter(i=>i!==d)}}
+  const it={id:++uid,photos:imgs.map(photo),cur:0,name:(name||'post').replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g,'').slice(0,40)||'post',price:demo?'45':'',desc:demo?'bolsa tiracolo, couro sintético':'',caption:'',wpp:'',demo};
+  items.push(it);card(it);count();return it;
+}
+function count(){const n=items.filter(i=>!i.demo),f=n.reduce((a,i)=>a+i.photos.length,0);$('#count').textContent=n.length?`Seus anúncios (${n.length} · ${f} fotos)`:'Seus anúncios'}
+
+const load=f=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>{msg.textContent=`Não consegui abrir ${f.name}. Tente JPG ou PNG.`;r(null)};i.src=URL.createObjectURL(f)});
+async function files(list,target){
+  const fs=[...list].filter(f=>f.type.startsWith('image/')).sort((a,b)=>a.name.localeCompare(b.name,'pt',{numeric:true}));if(!fs.length)return;
+  const imgs=(await Promise.all(fs.map(load))).filter(Boolean);if(!imgs.length)return;
+  if(target){target.photos.push(...imgs.map(photo));target.cur=target.photos.length-imgs.length;sync(target);count();if(target.magic)magic(target,true)}
+  else if($('#join').checked)newItem(imgs,fs[0].name);
+  else imgs.forEach((im,k)=>newItem([im],fs[k].name));
+}
+$('#file').addEventListener('change',e=>{files(e.target.files);e.target.value=''});
+const dz=$('#drop');
+['dragover','dragenter'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('.card');files(e.dataTransfer.files,c?items.find(i=>i.el===c&&!i.demo):null)});
+dz.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}});
+
+const blob=(cv,t='image/jpeg',qq=.92)=>new Promise(r=>cv.toBlob(r,t,qq));
+async function save(it){
+  const n=it.photos.length;
+  for(let i=0;i<n;i++){
+    const c=document.createElement('canvas');c.width=W;c.height=H;render(c,it,it.photos[i],i);
+    const sf=it.sold?'-vendido':'',fn=n>1?`${it.name}${sf}-${i+1}.jpg`:`${it.name}${sf}.jpg`;
+    if(downloads){try{await downloads.save({filename:fn,data:await blob(c)});continue}catch(e){if(e&&e.code==='declined')return false}}
+    if(!window.claude){const u=URL.createObjectURL(await blob(c)),l=document.createElement('a');l.href=u;l.download=fn;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);await new Promise(r=>setTimeout(r,400));continue}
+    $('#mimg').src=c.toDataURL('image/jpeg',.92);$('#modal').classList.add('on');
+    await new Promise(r=>$('#mclose').addEventListener('click',r,{once:true}));
+  }
+  return true;
+}
+$('#mclose').addEventListener('click',()=>$('#modal').classList.remove('on'));
+{const r=$('#reset');let t=null;r.addEventListener('click',()=>{if(!items.some(i=>!i.demo))return;if(!t){r.textContent='Apagar tudo? Clique de novo';t=setTimeout(()=>{r.textContent='Começar de novo';t=null},3000);return}clearTimeout(t);t=null;r.textContent='Começar de novo';items.forEach(i=>i.el.remove());items=[];count();msg.textContent='Tudo limpo. Adicione as fotos do próximo lote.'})}
+$('#all').addEventListener('click',async()=>{const l=items.filter(i=>!i.demo);if(!l.length){msg.textContent='Adicione suas fotos primeiro.';return}for(const it of l){if(!await save(it))break}});
+
+async function suggest(it){
+  const b=it.el.querySelector('.ai'),box=it.el.querySelector('.sug');
+  b.disabled=true;b.textContent='Pensando…';box.className='sug on';box.textContent='Olhando as fotos…';
+  try{
+    const imgs=[];
+    for(const ph of it.photos.slice(0,3)){const sm=document.createElement('canvas');sm.width=540;sm.height=675;const x=sm.getContext('2d'),s=Math.max(540/ph.img.width,675/ph.img.height);x.drawImage(ph.img,(540-ph.img.width*s)/2,(675-ph.img.height*s)/2,ph.img.width*s,ph.img.height*s);imgs.push(await blob(sm,'image/jpeg',.85))}
+    const n=it.photos.length;
+    const prompt=`Você ajuda uma pessoa no Brasil a vender itens (usados ou novos) em redes sociais e marketplaces.
+Olhe ${imgs.length>1?'as fotos (todas são do MESMO item)':'a foto'} do item. O anúncio tem ${n} foto(s)${n>1?', é um carrossel':''}. Informações da vendedora sobre o item: "${it.desc||'nenhuma'}". Preço que ela pensou: "${it.price||'nenhum'}". Contexto das vendas dela: "${$('#ctx').value||'não informado'}".
+Responda SOMENTE com JSON neste formato:
+{"item":"o que é, curto","preco_sugerido":numero_em_reais,"faixa_min":numero,"faixa_max":numero,"justificativa":"1 ou 2 frases: estado aparente, marca se visível, referência de preço de usado no Brasil","legenda":"legenda pro Instagram, em português do Brasil, tom simpático, leve e bem-humorado, 3 a 6 linhas curtas: o que é, detalhes/estado, preço em R$ (use o preço da vendedora se houver, senão o sugerido), chamada pra mandar DM${n>1?', e um convite pra arrastar pro lado e ver as outras fotos':''}, e entrega/pagamento só se estiver no contexto; no máximo 2 emojis","whatsapp":"mensagem curta pro WhatsApp (2 a 4 linhas, sem hashtags), com o nome do item em *negrito do WhatsApp* usando asteriscos, o preço e um convite tipo 'me chama se quiser'","hashtags":["5 a 8 hashtags relevantes"]}
+Se não der pra saber a marca ou o estado pelas fotos, não invente: diga que é estimativa.`;
+    const opts={modelTier:'default'};if(canImg)opts.images=imgs;
+    let v;
+    if(typeof sample.json==='function')v=await sample.json(prompt,opts);
+    else{const r=await sample(prompt,opts);v=JSON.parse(r.text.slice(r.text.indexOf('{'),r.text.lastIndexOf('}')+1))}
+    box.textContent='';
+    const h=document.createElement('div');h.append('Sugestão: ');const bb=document.createElement('b');bb.textContent=`R$ ${v.preco_sugerido}`;h.append(bb,` (faixa R$ ${v.faixa_min}–${v.faixa_max})`);
+    const j=document.createElement('p');j.style.margin='6px 0';j.textContent=`${v.item}. ${v.justificativa}`;
+    const u=document.createElement('button');u.textContent='Usar esse preço';
+    u.addEventListener('click',()=>{it.price=String(v.preco_sugerido);it.el.querySelector('.pr').value=it.price;show(it);const fx=t=>(t||'').replace(/R\$\s?[\d.,]+/,'R$ '+v.preco_sugerido);it.caption=it.el.querySelector('.cap').value=fx(it.caption);it.wpp=it.el.querySelector('.wpp').value=fx(it.wpp)});
+    const nn=document.createElement('p');nn.className='hint';nn.textContent='Estimativa pelas fotos — confira anúncios parecidos antes de fechar o preço.';
+    box.append(h,j,u,nn);
+    it.caption=`${v.legenda}\n\n${(v.hashtags||[]).map(t=>t.startsWith('#')?t:'#'+t).join(' ')}`;it.el.querySelector('.cap').value=it.caption;
+    if(v.whatsapp){it.wpp=it.el.querySelector('.wpp').value=v.whatsapp}
+  }catch(e){box.textContent=e&&e.code==='rate_limited'?'Muitos pedidos seguidos — espera um minutinho e tenta de novo.':e&&e.code==='not_granted'?'Sugestões não liberadas nesta visualização.':'Não consegui gerar agora. Tenta de novo?'}
+  b.disabled=false;b.textContent='Sugerir de novo';
+}
+
+function demo(){
+  const c=document.createElement('canvas');c.width=900;c.height=1200;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,1200);g.addColorStop(0,'#f4e6d8');g.addColorStop(1,'#e2cbb4');x.fillStyle=g;x.fillRect(0,0,900,1200);
+  x.fillStyle='rgba(0,0,0,.12)';x.beginPath();x.ellipse(450,980,300,40,0,0,7);x.fill();
+  x.strokeStyle='#5b3a26';x.lineWidth=22;x.beginPath();x.moveTo(250,560);x.bezierCurveTo(250,180,650,180,650,560);x.stroke();
+  const b=x.createLinearGradient(0,520,0,980);b.addColorStop(0,'#a8613c');b.addColorStop(1,'#7c4128');x.fillStyle=b;
+  x.beginPath();x.roundRect(170,520,560,450,60);x.fill();
+  x.fillStyle='rgba(255,255,255,.14)';x.beginPath();x.roundRect(170,520,560,160,[60,60,0,0]);x.fill();
+  x.fillStyle='#e9c46a';x.beginPath();x.roundRect(410,650,80,56,12);x.fill();
+  const i=new Image();i.onload=()=>newItem([i],'exemplo',true);i.src=c.toDataURL();
+}
+
+document.fonts.ready.then(()=>items.forEach(show));
+demo();
+(async()=>{
+  try{sample=await window.claude?.use('sample');if(sample){try{canImg=!!(await sample.limits()).images}catch(e){}document.querySelectorAll('.ai').forEach(b=>b.hidden=false)}}catch(e){}
+  try{downloads=await window.claude?.use('downloads')}catch(e){}
+})();
+}
+</script>
+</body>
+</html>
